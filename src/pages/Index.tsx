@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, CalendarIcon, BookOpen, Heart, Plus, Search, Download } from "lucide-react";
+import { Users, CalendarIcon, BookOpen, Heart, Plus, Search, Download, GraduationCap } from "lucide-react";
 import { MadeWithDyad } from "@/components/made-with-dyad";
 import { showSuccess, showError } from "@/utils/toast";
 
@@ -43,9 +43,21 @@ interface Document {
   fichier?: File;
 }
 
+interface Formation {
+  id: number;
+  titre: string;
+  formateur: string;
+  date: string;
+  heure: string;
+  duree: string;
+  type: string;
+  participants: number;
+}
+
 const Index = () => {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchFormationTerm, setSearchFormationTerm] = useState("");
   
   // États pour les membres
   const [newMember, setNewMember] = useState({ nom: "", fonction: "", telephone: "" });
@@ -75,6 +87,39 @@ const Index = () => {
   const [documents, setDocuments] = useState<Document[]>([
     { id: 1, titre: "Règlement Intérieur", type: "PDF", date: "2024-01-10" },
     { id: 2, titre: "Programme Annuel", type: "DOC", date: "2024-01-05" }
+  ]);
+
+  // États pour les formations
+  const [newFormation, setNewFormation] = useState({ 
+    titre: "", 
+    formateur: "", 
+    date: "", 
+    heure: "", 
+    duree: "", 
+    type: "biblique",
+    participants: ""
+  });
+  const [formations, setFormations] = useState<Formation[]>([
+    { 
+      id: 1, 
+      titre: "Étude Biblique sur Matthieu", 
+      formateur: "Pasteur Jean", 
+      date: "2024-01-20", 
+      heure: "15:00", 
+      duree: "2h", 
+      type: "biblique",
+      participants: 25
+    },
+    { 
+      id: 2, 
+      titre: "Formation Leadership", 
+      formateur: "Dr. Paul N'Guessan", 
+      date: "2024-01-25", 
+      heure: "18:30", 
+      duree: "3h", 
+      type: "leadership",
+      participants: 18
+    }
   ]);
 
   // Fonctions pour les membres
@@ -175,10 +220,51 @@ const Index = () => {
     showSuccess("Document supprimé avec succès !");
   };
 
+  // Fonctions pour les formations
+  const addFormation = () => {
+    if (newFormation.titre && newFormation.formateur && newFormation.date && newFormation.heure && newFormation.duree) {
+      const newFormationObj: Formation = {
+        id: formations.length + 1,
+        titre: newFormation.titre,
+        formateur: newFormation.formateur,
+        date: newFormation.date,
+        heure: newFormation.heure,
+        duree: newFormation.duree,
+        type: newFormation.type,
+        participants: parseInt(newFormation.participants) || 0
+      };
+      setFormations([...formations, newFormationObj]);
+      setNewFormation({ 
+        titre: "", 
+        formateur: "", 
+        date: "", 
+        heure: "", 
+        duree: "", 
+        type: "biblique",
+        participants: ""
+      });
+      showSuccess("Formation ajoutée avec succès !");
+    } else {
+      showError("Veuillez remplir tous les champs obligatoires");
+    }
+  };
+
+  const deleteFormation = (id: number) => {
+    setFormations(formations.filter(formation => formation.id !== id));
+    showSuccess("Formation supprimée avec succès !");
+  };
+
   // Filtrage des membres
   const filteredMembers = members.filter(member =>
     member.nom.toLowerCase().includes(searchTerm.toLowerCase()) ||
     member.fonction.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Filtrage des formations
+  const filteredFormations = formations.filter(formation =>
+    formation.titre.toLowerCase().includes(searchFormationTerm.toLowerCase()) ||
+    formation.formateur.toLowerCase().includes(searchFormationTerm.toLowerCase()) ||
+    formation.type.toLowerCase().includes(searchFormationTerm.toLowerCase())
   );
 
   return (
@@ -191,17 +277,18 @@ const Index = () => {
         </div>
 
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid grid-cols-5 mb-8">
+          <TabsList className="grid grid-cols-6 mb-8">
             <TabsTrigger value="dashboard">Tableau de Bord</TabsTrigger>
             <TabsTrigger value="members">Membres</TabsTrigger>
             <TabsTrigger value="events">Événements</TabsTrigger>
             <TabsTrigger value="prayer">Sujets de Prière</TabsTrigger>
             <TabsTrigger value="documents">Documents</TabsTrigger>
+            <TabsTrigger value="formations">Formations</TabsTrigger>
           </TabsList>
 
           {/* Tableau de Bord */}
           <TabsContent value="dashboard">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
               <Card className="hover:shadow-lg transition-shadow duration-300">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">Total Membres</CardTitle>
@@ -245,6 +332,17 @@ const Index = () => {
                   <p className="text-xs text-muted-foreground">Documents partagés</p>
                 </CardContent>
               </Card>
+
+              <Card className="hover:shadow-lg transition-shadow duration-300">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Formations</CardTitle>
+                  <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{formations.length}</div>
+                  <p className="text-xs text-muted-foreground">Formations programmées</p>
+                </CardContent>
+              </Card>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -264,19 +362,22 @@ const Index = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Derniers Sujets de Prière</CardTitle>
+                  <CardTitle>Prochaines Formations</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
-                    {prayerTopics.slice(0, 3).map((topic) => (
-                      <div key={topic.id} className="p-3 border rounded-lg hover:bg-gray-50 transition-colors">
+                    {formations.slice(0, 3).map((formation) => (
+                      <div key={formation.id} className="p-3 border rounded-lg hover:bg-gray-50 transition-colors">
                         <div className="flex items-center justify-between mb-2">
-                          <span className="font-medium">{topic.sujet}</span>
-                          <Badge variant={topic.priorite === "élevée" ? "destructive" : "secondary"}>
-                            {topic.priorite}
-                          </Badge>
+                          <span className="font-medium">{formation.titre}</span>
+                          <Badge variant="outline">{formation.type}</Badge>
                         </div>
-                        <p className="text-sm text-muted-foreground">Ajouté le {topic.date}</p>
+                        <p className="text-sm text-muted-foreground">
+                          Par {formation.formateur} • {formation.date} à {formation.heure}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {formation.participants} participants • Durée: {formation.duree}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -621,6 +722,144 @@ const Index = () => {
                               Supprimer
                             </Button>
                           </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Formations */}
+          <TabsContent value="formations">
+            <Card>
+              <CardHeader>
+                <CardTitle>Gestion des Formations</CardTitle>
+                <CardDescription>Planifier et gérer les formations de l'église</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+                  <div>
+                    <Label htmlFor="formation-titre">Titre de la formation *</Label>
+                    <Input 
+                      id="formation-titre"
+                      value={newFormation.titre}
+                      onChange={(e) => setNewFormation({ ...newFormation, titre: e.target.value })}
+                      placeholder="Titre de la formation" 
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="formation-formateur">Formateur *</Label>
+                    <Input 
+                      id="formation-formateur"
+                      value={newFormation.formateur}
+                      onChange={(e) => setNewFormation({ ...newFormation, formateur: e.target.value })}
+                      placeholder="Nom du formateur" 
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="formation-type">Type de formation</Label>
+                    <Select
+                      value={newFormation.type}
+                      onValueChange={(value) => setNewFormation({ ...newFormation, type: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Type de formation" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="biblique">Biblique</SelectItem>
+                        <SelectItem value="leadership">Leadership</SelectItem>
+                        <SelectItem value="théologique">Théologique</SelectItem>
+                        <SelectItem value="pratique">Pratique</SelectItem>
+                        <SelectItem value="évangélisation">Évangélisation</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="formation-date">Date *</Label>
+                    <Input 
+                      id="formation-date" 
+                      type="date"
+                      value={newFormation.date}
+                      onChange={(e) => setNewFormation({ ...newFormation, date: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="formation-heure">Heure *</Label>
+                    <Input 
+                      id="formation-heure" 
+                      type="time"
+                      value={newFormation.heure}
+                      onChange={(e) => setNewFormation({ ...newFormation, heure: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="formation-duree">Durée *</Label>
+                    <Input 
+                      id="formation-duree"
+                      value={newFormation.duree}
+                      onChange={(e) => setNewFormation({ ...newFormation, duree: e.target.value })}
+                      placeholder="Ex: 2h, 3h30" 
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="formation-participants">Participants</Label>
+                    <Input 
+                      id="formation-participants"
+                      type="number"
+                      value={newFormation.participants}
+                      onChange={(e) => setNewFormation({ ...newFormation, participants: e.target.value })}
+                      placeholder="Nombre de participants" 
+                    />
+                  </div>
+                </div>
+                <Button onClick={addFormation} className="mb-6">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Ajouter Formation
+                </Button>
+
+                <div className="relative mb-4">
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Rechercher une formation..." 
+                    className="pl-8"
+                    value={searchFormationTerm}
+                    onChange={(e) => setSearchFormationTerm(e.target.value)}
+                  />
+                </div>
+
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Titre</TableHead>
+                      <TableHead>Formateur</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Heure</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Participants</TableHead>
+                      <TableHead>Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredFormations.map((formation) => (
+                      <TableRow key={formation.id} className="hover:bg-gray-50">
+                        <TableCell className="font-medium">{formation.titre}</TableCell>
+                        <TableCell>{formation.formateur}</TableCell>
+                        <TableCell>{formation.date}</TableCell>
+                        <TableCell>{formation.heure}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{formation.type}</Badge>
+                        </TableCell>
+                        <TableCell>{formation.participants}</TableCell>
+                        <TableCell>
+                          <Button 
+                            variant="destructive" 
+                            size="sm"
+                            onClick={() => deleteFormation(formation.id)}
+                          >
+                            Supprimer
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))}
